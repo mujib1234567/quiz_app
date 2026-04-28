@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Quiz App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --primary-light: #eef2ff;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Splash Screen */
+        #splash {
+            position: fixed;
+            inset: 0;
+            background: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        #splash.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-icon {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .splash-title {
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .splash-subtitle {
+            color: rgba(255,255,255,0.8);
+            margin-top: 8px;
+            font-size: 16px;
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0 20px;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: none;
+            background: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Course Selection */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .course-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .course-card {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+        }
+
+        .course-card:active {
+            transform: scale(0.98);
+        }
+
+        .course-card.active {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, #eef2ff 0%, #fff 100%);
+        }
+
+        .course-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            color: white;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .course-info {
+            flex: 1;
+        }
+
+        .course-info h3 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .course-info p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .course-badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .course-delete {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: var(--error);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .course-card:hover .course-delete,
+        .course-card:active .course-delete {
+            opacity: 1;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9998;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-screen.active {
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+
+        .login-card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 40px 24px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .login-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            color: white;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 24px;
+        }
+
+        .login-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .login-form .form-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .login-form .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+
+        .login-form .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .login-form .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .login-form .form-input.error {
+            border-color: var(--error);
+            background: #fef2f2;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all 0.2s;
+        }
+
+        .login-btn:active {
+            background: var(--primary-dark);
+            transform: scale(0.98);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 14px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .back-btn {
+            margin-top: 20px;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Add Course Form */
+        .add-course-form {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            display: none;
+        }
+
+        .add-course-form.active {
+            display: block;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .icon-picker {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .icon-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-option.selected {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* Quiz Screen */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            margin-right: 16px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .question-text {
+            font-size: 20px;
+            line-height: 1.5;
+            margin-bottom: 24px;
+            font-weight: 600;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: var(--card);
+            text-align: left;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+            background: var(--bg);
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .option-btn.incorrect {
+            border-color: var(--error);
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .option-letter {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            background: var(--bg);
+            border-radius: 8px;
+            text-align: center;
+            line-height: 28px;
+            margin-right: 12px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .option-btn.correct .option-letter {
+            background: var(--success);
+            color: white;
+        }
+
+        .option-btn.incorrect .option-letter {
+            background: var(--error);
+            color: white;
+        }
+
+        .feedback-icon {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+        }
+
+        /* Auto-next indicator */
+        .auto-next-bar {
+            height: 4px;
+            background: var(--primary);
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            transition: width linear;
+            z-index: 1000;
+        }
+
+        /* Results Screen */
+        .results-header {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) calc(var(--score) * 1%), var(--border) 0);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .score-circle::before {
+            content: '';
+            width: 120px;
+            height: 120px;
+            background: var(--card);
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .score-text {
+            position: relative;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .results-title {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .results-subtitle {
+            color: var(--text-secondary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: var(--bg);
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+
+        .btn-primary:active {
+            background: var(--primary-dark);
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 16px;
+            background: var(--card);
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn-success {
+            width: 100%;
+            padding: 16px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-success:active {
+            transform: scale(0.98);
+        }
+
+        .btn-outline {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            color: var(--primary);
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: all 0.2s;
+        }
+
+        .btn-outline:active {
+            background: var(--primary-light);
+        }
+
+        .btn-danger {
+            width: 100%;
+            padding: 16px;
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+
+        .btn-danger:active {
+            transform: scale(0.98);
+            background: #dc2626;
+        }
+
+        /* Admin Panel */
+        .admin-section {
+            margin-top: 20px;
+        }
+
+        .admin-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .admin-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .logout-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--error);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-label {
+            display: block;
+            padding: 40px 20px;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        .file-label:active {
+            background: var(--border);
+        }
+
+        .file-label.has-file {
+            border-color: var(--success);
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .download-template {
+            display: inline-block;
+            margin-top: 12px;
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .question-preview {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .preview-item {
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        /* Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 1000;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            font-size: 12px;
+            transition: color 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item span:first-child {
+            font-size: 20px;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1f2937;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 9999;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* APK Download Section */
+        .apk-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .apk-section h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .apk-section p {
+            opacity: 0.9;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .apk-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+        }
+
+        .hidden { display: none !important; }
+        
+        .course-selector {
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 2px solid var(--border);
+            background: white;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .question-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .question-item {
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .question-item .q-text {
+            flex: 1;
+            margin-right: 8px;
+        }
+
+        .delete-q {
+            background: var(--error);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-pill {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div id="splash">
+        <div class="splash-icon">📚</div>
+        <div class="splash-title">Quiz App</div>
+        <div class="splash-subtitle">Multi-Course Learning</div>
+    </div>
+
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="login-icon">🔐</div>
+            <div class="login-title">Admin Login</div>
+            <div class="login-subtitle">Enter credentials to access admin panel</div>
+            
+            <form class="login-form" onsubmit="return false;">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-input" id="loginUsername" placeholder="Enter username" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="loginPassword" placeholder="Enter password">
+                </div>
+                <div class="error-message" id="loginError">Invalid username or password</div>
+                <button type="button" class="login-btn" onclick="attemptLogin()">Login</button>
+            </form>
+            
+            <button class="back-btn" onclick="closeLogin()">
+                <span>←</span> Back to Courses
+            </button>
+        </div>
+    </div>
+
+    <!-- Auto Next Progress Bar -->
+    <div class="auto-next-bar" id="autoNextBar"></div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title" id="pageTitle">Courses</div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="openAdmin()" id="adminBtn">⚙️</button>
+            </div>
+        </div>
+
+        <!-- Screen: Courses -->
+        <div class="screen active" id="screen-courses">
+            <div class="section-header">
+                <div class="section-title">Your Courses</div>
+            </div>
+            
+            <div class="course-grid" id="courseList">
+                <!-- Courses injected here -->
+            </div>
+
+            <div class="apk-section">
+                <h3>📱 Get the App</h3>
+                <p>Install for offline access and better performance</p>
+                <button class="apk-btn" onclick="downloadAPK()">
+                    <span>⬇️</span> Install App
+                </button>
+                <p style="margin-top:12px; font-size:12px; opacity:0.8;">
+                    Or: Chrome Menu → "Add to Home Screen"
+                </p>
+            </div>
+        </div>
+
+        <!-- Screen: Quiz -->
+        <div class="screen" id="screen-quiz">
+            <div class="quiz-header">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="question-counter" id="questionCounter">1/10</div>
+            </div>
+
+            <div style="margin-bottom: 12px; color: var(--text-secondary); font-weight: 600; font-size: 14px;" id="quizCourseTitle">
+                MAT111
+            </div>
+
+            <div class="card">
+                <div class="question-text" id="questionText">Loading...</div>
+                <div class="options-list" id="optionsList"></div>
+            </div>
+        </div>
+
+        <!-- Screen: Results -->
+        <div class="screen" id="screen-results">
+            <div class="results-header">
+                <div class="score-circle" id="scoreCircle" style="--score: 0">
+                    <div class="score-text" id="scoreText">0%</div>
+                </div>
+                <div class="results-title" id="resultsTitle">Quiz Complete!</div>
+                <div class="results-subtitle" id="resultsSubtitle">Great effort!</div>
+            </div>
+
+            <div class="card">
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="statCorrect">0</div>
+                        <div class="stat-label">Correct</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="statWrong">0</div>
+                        <div class="stat-label">Incorrect</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="statTotal">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="statTime">0:00</div>
+                        <div class="stat-label">Time</div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="restartQuiz()">🔄 Retake Quiz</button>
+                <button class="btn-secondary" onclick="showScreen('courses')">📚 Back to Courses</button>
+            </div>
+        </div>
+
+        <!-- Screen: Admin -->
+        <div class="screen" id="screen-admin">
+            <div class="admin-header">
+                <div class="admin-user">
+                    <span>👤</span>
+                    <span id="adminUsernameDisplay">saeed</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+            
+            <!-- Add Course Section -->
+            <div class="card">
+                <div class="admin-title">➕ Add New Course</div>
+                <button class="btn-outline" onclick="toggleAddCourse()" id="toggleCourseBtn">
+                    + Create New Course
+                </button>
+                
+                <div class="add-course-form" id="addCourseForm">
+                    <div class="form-group">
+                        <label class="form-label">Course Code</label>
+                        <input type="text" class="form-input" id="courseCode" placeholder="e.g., MAT111, CSC101" maxlength="10">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Course Name</label>
+                        <input type="text" class="form-input" id="courseName" placeholder="e.g., Algebra & Calculus">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Choose Icon</label>
+                        <div class="icon-picker" id="iconPicker">
+                            <div class="icon-option selected" data-icon="📐">📐</div>
+                            <div class="icon-option" data-icon="📊">📊</div>
+                            <div class="icon-option" data-icon="🔬">🔬</div>
+                            <div class="icon-option" data-icon="💻">💻</div>
+                            <div class="icon-option" data-icon="📖">📖</div>
+                            <div class="icon-option" data-icon="🧮">🧮</div>
+                            <div class="icon-option" data-icon="🌍">🌍</div>
+                            <div class="icon-option" data-icon="⚗️">⚗️</div>
+                            <div class="icon-option" data-icon="🎨">🎨</div>
+                            <div class="icon-option" data-icon="🎵">🎵</div>
+                            <div class="icon-option" data-icon="🏛️">🏛️</div>
+                            <div class="icon-option" data-icon="⚖️">⚖️</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px; margin-top: 20px;">
+                        <button class="btn-secondary" onclick="toggleAddCourse()" style="flex: 1; margin-top: 0;">Cancel</button>
+                        <button class="btn-success" onclick="saveCourse()" style="flex: 1;">Create Course</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Questions Section -->
+            <div class="card">
+                <div class="admin-title">📤 Upload Questions</div>
+                
+                <div class="form-group">
+                    <label class="form-label">Select Course</label>
+                    <select class="form-select" id="uploadCourseSelect">
+                        <option value="">-- Choose a course --</option>
+                    </select>
+                </div>
+
+                <div id="uploadArea">
+                    <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 14px;">
+                        CSV format: question, option1, option2, option3, option4, correct (1-4)
+                    </p>
+                    
+                    <div class="file-input-wrapper">
+                        <input type="file" id="csvInput" accept=".csv" onchange="handleFileSelect(event)">
+                        <label for="csvInput" class="file-label" id="fileLabel">
+                            <div style="font-size: 32px; margin-bottom: 8px;">📄</div>
+                            <div>Tap to select CSV file</div>
+                        </label>
+                    </div>
+
+                    <a href="#" class="download-template" onclick="downloadTemplate()">⬇️ Download CSV Template</a>
+                    
+                    <div class="question-preview" id="questionPreview"></div>
+                    
+                    <button class="btn-primary hidden" id="saveQuestionsBtn" onclick="saveQuestions()">💾 Save Questions</button>
+                </div>
+            </div>
+
+            <!-- Manage Questions Section -->
+            <div class="card">
+                <div class="admin-title">📝 Manage Questions</div>
+                
+                <div class="form-group">
+                    <label class="form-label">Select Course to View</label>
+                    <select class="form-select" id="manageCourseSelect" onchange="loadQuestionsForManagement()">
+                        <option value="">-- Choose a course --</option>
+                    </select>
+                </div>
+
+                <div class="stats-row" id="manageStats" style="display: none;">
+                    <div class="stat-pill" id="manageCount">0 questions</div>
+                </div>
+
+                <div class="question-list" id="manageQuestionList">
+                    <div class="empty-state" style="padding: 20px;">
+                        <div style="font-size: 32px; margin-bottom: 8px;">📋</div>
+                        <div style="font-size: 14px;">Select a course to view its questions</div>
+                    </div>
+                </div>
+
+                <button class="btn-secondary" onclick="clearCourseQuestions()" id="clearCourseBtn" style="display: none; color: var(--error); border-color: var(--error); margin-top: 12px;">
+                    Clear All Questions for This Course
+                </button>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="card" style="margin-top: 20px; border: 2px solid var(--error);">
+                <div class="admin-title" style="color: var(--error);">⚠️ Danger Zone</div>
+                <button class="btn-danger" onclick="clearAllData()">
+                    Reset All Data
+                </button>
+                <p style="color: var(--text-secondary); font-size: 12px; margin-top: 8px;">
+                    This will delete all courses and questions. Cannot be undone.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <button class="nav-item active" onclick="showScreen('courses')">
+            <span>📚</span>
+            <span>Courses</span>
+        </button>
+        <button class="nav-item" onclick="showScreen('quiz')" id="navQuiz">
+            <span>✏️</span>
+            <span>Quiz</span>
+        </button>
+        <button class="nav-item" onclick="openAdmin()">
+            <span>⚙️</span>
+            <span>Admin</span>
+        </button>
+    </div>
+
+    <script>
+        // Default credentials
+        const DEFAULT_USERNAME = 'saeed';
+        const DEFAULT_PASSWORD = 'saeed123';
+        
+        // State
+        let currentCourse = null;
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answers = [];
+        let quizStartTime = null;
+        let pendingQuestions = [];
+        let selectedIcon = '📐';
+        let isAdminLoggedIn = false;
+
+        // Default data structure
+        const defaultCourses = [
+            {
+                id: 'MAT111',
+                code: 'MAT111',
+                name: 'Algebra & Calculus',
+                icon: '📐',
+                questions: [
+                    { question: "What is the derivative of f(x) = x²?", options: ["2x", "x²", "2", "x"], correct: 0 },
+                    { question: "Solve for x: 2x + 5 = 13", options: ["3", "4", "5", "6"], correct: 1 },
+                    { question: "What is the integral of ∫ 2x dx?", options: ["x² + C", "2x² + C", "x + C", "2 + C"], correct: 0 },
+                    { question: "If f(x) = 3x - 7, what is f(4)?", options: ["5", "12", "19", "-5"], correct: 0 },
+                    { question: "What is the slope of the line y = -2x + 5?", options: ["5", "-2", "2", "0"], correct: 1 },
+                    { question: "Factor: x² - 9", options: ["(x-3)(x+3)", "(x-9)(x+1)", "(x-3)²", "Cannot factor"], correct: 0 },
+                    { question: "What is lim(x→0) sin(x)/x?", options: ["0", "1", "∞", "Undefined"], correct: 1 },
+                    { question: "If log₂(x) = 3, what is x?", options: ["6", "8", "9", "16"], correct: 1 },
+                    { question: "What is the domain of f(x) = √(x-4)?", options: ["x ≥ 4", "x > 4", "x ≤ 4", "All real numbers"], correct: 0 },
+                    { question: "Solve: eˡⁿ⁽ˣ⁾ = ?", options: ["1", "x", "e", "ln(x)"], correct: 1 }
+                ]
+            }
+        ];
+
+        let courses = [];
+
+        // Initialize
+        window.onload = function() {
+            loadData();
+            renderCourses();
+            updateAdminSelects();
+            checkLoginStatus();
+            
+            // Icon picker
+            document.querySelectorAll('.icon-option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    document.querySelectorAll('.icon-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedIcon = this.dataset.icon;
+                });
+            });
+            
+            // Enter key on login
+            document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') attemptLogin();
+            });
+            
+            // Hide splash
+            setTimeout(() => {
+                document.getElementById('splash').classList.add('hidden');
+            }, 2000);
+        };
+
+        function loadData() {
+            const stored = localStorage.getItem('quiz_courses');
+            if (stored) {
+                courses = JSON.parse(stored);
+            } else {
+                courses = JSON.parse(JSON.stringify(defaultCourses));
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('quiz_courses', JSON.stringify(courses));
+            renderCourses();
+            updateAdminSelects();
+        }
+
+        function getCourse(id) {
+            return courses.find(c => c.id === id);
+        }
+
+        // Login System
+        function checkLoginStatus() {
+            const session = sessionStorage.getItem('admin_session');
+            if (session) {
+                isAdminLoggedIn = true;
+            }
+        }
+
+        function openAdmin() {
+            if (isAdminLoggedIn) {
+                showScreen('admin');
+            } else {
+                document.getElementById('loginScreen').classList.add('active');
+                document.getElementById('loginUsername').focus();
+            }
+        }
+
+        function closeLogin() {
+            document.getElementById('loginScreen').classList.remove('active');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').classList.remove('show');
+            document.querySelectorAll('.login-form .form-input').forEach(i => i.classList.remove('error'));
+        }
+
+        function attemptLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            const inputs = document.querySelectorAll('.login-form .form-input');
+            
+            // Reset errors
+            inputs.forEach(i => i.classList.remove('error'));
+            errorEl.classList.remove('show');
+            
+            if (!username || !password) {
+                errorEl.textContent = 'Please fill in all fields';
+                errorEl.classList.add('show');
+                inputs.forEach(i => {
+                    if (!i.value) i.classList.add('error');
+                });
+                shakeLoginCard();
+                return;
+            }
+            
+            if (username === DEFAULT_USERNAME && password === DEFAULT_PASSWORD) {
+                isAdminLoggedIn = true;
+                sessionStorage.setItem('admin_session', 'active');
+                document.getElementById('adminUsernameDisplay').textContent = username;
+                closeLogin();
+                showScreen('admin');
+                showToast('Welcome, Admin!');
+            } else {
+                errorEl.textContent = 'Invalid username or password';
+                errorEl.classList.add('show');
+                inputs.forEach(i => i.classList.add('error'));
+                shakeLoginCard();
+            }
+        }
+
+        function shakeLoginCard() {
+            const card = document.querySelector('.login-card');
+            card.classList.remove('shake');
+            void card.offsetWidth; // Trigger reflow
+            card.classList.add('shake');
+        }
+
+        function logout() {
+            if (!confirm('Are you sure you want to logout?')) return;
+            isAdminLoggedIn = false;
+            sessionStorage.removeItem('admin_session');
+            showScreen('courses');
+            showToast('Logged out successfully');
+        }
+
+        // Navigation
+        function showScreen(screenName) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`screen-${screenName}`).classList.add('active');
+            
+            const navMap = {'courses': 0, 'quiz': 1, 'admin': 2, 'results': 1};
+            const navIndex = navMap[screenName];
+            if (navIndex !== undefined) {
+                document.querySelectorAll('.nav-item')[navIndex].classList.add('active');
+            }
+
+            const titles = {
+                'courses': 'Courses',
+                'quiz': currentCourse ? currentCourse.code + ' Quiz' : 'Quiz',
+                'results': 'Results',
+                'admin': 'Admin Panel'
+            };
+            document.getElementById('pageTitle').textContent = titles[screenName] || 'Quiz App';
+        }
+
+        // Course Management
+        function renderCourses() {
+            const container = document.getElementById('courseList');
+            
+            if (courses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📚</div>
+                        <div>No courses yet. Add one in Admin!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = courses.map(course => `
+                <div class="course-card" onclick="selectCourse('${course.id}')">
+                    <button class="course-delete" onclick="event.stopPropagation(); deleteCourse('${course.id}')">×</button>
+                    <div class="course-icon">${course.icon}</div>
+                    <div class="course-info">
+                        <h3>${course.code}</h3>
+                        <p>${course.name}</p>
+                    </div>
+                    <span class="course-badge">${course.questions.length} Qs</span>
+                </div>
+            `).join('');
+        }
+
+        function selectCourse(courseId) {
+            const course = getCourse(courseId);
+            if (!course) return;
+            
+            if (course.questions.length === 0) {
+                showToast('No questions in this course yet!');
+                return;
+            }
+            
+            currentCourse = course;
+            startQuiz();
+        }
+
+        function toggleAddCourse() {
+            const form = document.getElementById('addCourseForm');
+            const btn = document.getElementById('toggleCourseBtn');
+            form.classList.toggle('active');
+            btn.style.display = form.classList.contains('active') ? 'none' : 'block';
+            
+            if (form.classList.contains('active')) {
+                document.getElementById('courseCode').focus();
+            }
+        }
+
+        function saveCourse() {
+            const code = document.getElementById('courseCode').value.trim().toUpperCase();
+            const name = document.getElementById('courseName').value.trim();
+            
+            if (!code || !name) {
+                showToast('Please fill in all fields');
+                return;
+            }
+            
+            if (courses.find(c => c.id === code)) {
+                showToast('Course code already exists!');
+                return;
+            }
+            
+            const newCourse = {
+                id: code,
+                code: code,
+                name: name,
+                icon: selectedIcon,
+                questions: []
+            };
+            
+            courses.push(newCourse);
+            saveData();
+            
+            // Reset form
+            document.getElementById('courseCode').value = '';
+            document.getElementById('courseName').value = '';
+            toggleAddCourse();
+            
+            showToast(`Course ${code} created!`);
+        }
+
+        function deleteCourse(courseId) {
+            if (!confirm('Delete this course and all its questions?')) return;
+            courses = courses.filter(c => c.id !== courseId);
+            saveData();
+            showToast('Course deleted');
+        }
+
+        function updateAdminSelects() {
+            const uploadSelect = document.getElementById('uploadCourseSelect');
+            const manageSelect = document.getElementById('manageCourseSelect');
+            
+            const options = courses.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join('');
+            
+            uploadSelect.innerHTML = '<option value="">-- Choose a course --</option>' + options;
+            manageSelect.innerHTML = '<option value="">-- Choose a course --</option>' + options;
+        }
+
+        // Quiz Logic
+        function startQuiz() {
+            currentQuestions = shuffleArray([...currentCourse.questions]);
+            currentQuestionIndex = 0;
+            score = 0;
+            answers = [];
+            quizStartTime = Date.now();
+            
+            document.getElementById('quizCourseTitle').textContent = `${currentCourse.code}: ${currentCourse.name}`;
+            showScreen('quiz');
+            showQuestion();
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function showQuestion() {
+            const q = currentQuestions[currentQuestionIndex];
+            const total = currentQuestions.length;
+            
+            const progress = ((currentQuestionIndex) / total) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+            document.getElementById('questionCounter').textContent = `${currentQuestionIndex + 1}/${total}`;
+            
+            document.getElementById('questionText').textContent = q.question;
+            
+            const optionsHtml = q.options.map((opt, idx) => `
+                <button class="option-btn" onclick="selectAnswer(${idx})" id="opt-${idx}">
+                    <span class="option-letter">${String.fromCharCode(65 + idx)}</span>
+                    ${opt}
+                </button>
+            `).join('');
+            
+            document.getElementById('optionsList').innerHTML = optionsHtml;
+        }
+
+        function selectAnswer(selectedIndex) {
+            const q = currentQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.correct;
+            
+            document.querySelectorAll('.option-btn').forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.classList.add('correct');
+                    btn.innerHTML += '<span class="feedback-icon">✓</span>';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('incorrect');
+                    btn.innerHTML += '<span class="feedback-icon">✗</span>';
+                }
+            });
+            
+            if (isCorrect) score++;
+            answers.push({
+                question: q.question,
+                selected: q.options[selectedIndex],
+                correct: q.options[q.correct],
+                isCorrect: isCorrect
+            });
+            
+            const bar = document.getElementById('autoNextBar');
+            bar.style.transition = 'none';
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.transition = 'width 1.5s linear';
+                bar.style.width = '100%';
+            }, 50);
+            
+            setTimeout(() => {
+                bar.style.width = '0%';
+                bar.style.transition = 'none';
+                nextQuestion();
+            }, 1500);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const total = currentQuestions.length;
+            const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+            const timeElapsed = Math.floor((Date.now() - quizStartTime) / 1000);
+            const minutes = Math.floor(timeElapsed / 60);
+            const seconds = timeElapsed % 60;
+            
+            document.getElementById('scoreCircle').style.setProperty('--score', percentage);
+            document.getElementById('scoreText').textContent = `${percentage}%`;
+            
+            let title = 'Quiz Complete!';
+            let subtitle = 'Keep practicing!';
+            if (percentage >= 80) {
+                title = '🎉 Excellent!';
+                subtitle = 'You mastered this material!';
+            } else if (percentage >= 60) {
+                title = '👍 Good Job!';
+                subtitle = 'You\'re getting there!';
+            } else if (percentage >= 40) {
+                title = '💪 Keep Trying!';
+                subtitle = 'Practice makes perfect!';
+            } else {
+                title = '📚 Study More!';
+                subtitle = 'Review the material and try again!';
+            }
+            
+            document.getElementById('resultsTitle').textContent = title;
+            document.getElementById('resultsSubtitle').textContent = subtitle;
+            
+            document.getElementById('statCorrect').textContent = score;
+            document.getElementById('statWrong').textContent = total - score;
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statTime').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            showScreen('results');
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // CSV Upload
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const label = document.getElementById('fileLabel');
+            label.classList.add('has-file');
+            label.innerHTML = `<div style="font-size: 32px; margin-bottom: 8px;">✅</div><div>${file.name}</div><div style="font-size: 12px; margin-top: 4px;">Tap to change</div>`;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseCSV(e.target.result);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            pendingQuestions = [];
+            const preview = document.getElementById('questionPreview');
+            let previewHtml = '<div style="font-weight: 700; margin-bottom: 8px;">Preview:</div>';
+            
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                if (cols.length >= 6) {
+                    const q = {
+                        question: cols[0].replace(/^"|"$/g, ''),
+                        options: [
+                            cols[1].replace(/^"|"$/g, ''),
+                            cols[2].replace(/^"|"$/g, ''),
+                            cols[3].replace(/^"|"$/g, ''),
+                            cols[4].replace(/^"|"$/g, '')
+                        ],
+                        correct: parseInt(cols[5]) - 1
+                    };
+                    
+                    if (q.question && q.options.every(o => o) && q.correct >= 0 && q.correct <= 3) {
+                        pendingQuestions.push(q);
+                        previewHtml += `<div class="preview-item"><strong>Q${pendingQuestions.length}:</strong> ${q.question.substring(0, 50)}...</div>`;
+                    }
+                }
+            }
+            
+            preview.innerHTML = previewHtml;
+            
+            if (pendingQuestions.length > 0) {
+                document.getElementById('saveQuestionsBtn').classList.remove('hidden');
+                showToast(`Found ${pendingQuestions.length} valid questions!`);
+            } else {
+                showToast('No valid questions found. Check CSV format.');
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function saveQuestions() {
+            const courseId = document.getElementById('uploadCourseSelect').value;
+            if (!courseId) {
+                showToast('Please select a course first!');
+                return;
+            }
+            
+            if (pendingQuestions.length === 0) return;
+            
+            const course = getCourse(courseId);
+            if (!course) return;
+            
+            course.questions = [...course.questions, ...pendingQuestions];
+            saveData();
+            
+            showToast(`Added ${pendingQuestions.length} questions to ${course.code}!`);
+            
+            // Reset
+            document.getElementById('saveQuestionsBtn').classList.add('hidden');
+            document.getElementById('questionPreview').innerHTML = '';
+            document.getElementById('fileLabel').classList.remove('has-file');
+            document.getElementById('fileLabel').innerHTML = '<div style="font-size: 32px; margin-bottom: 8px;">📄</div><div>Tap to select CSV file</div>';
+            document.getElementById('csvInput').value = '';
+            document.getElementById('uploadCourseSelect').value = '';
+            
+            pendingQuestions = [];
+        }
+
+        function downloadTemplate() {
+            const csv = 'question,option1,option2,option3,option4,correct\n"What is 2+2?",1,2,3,4,4\n"What is the capital of France?",London,Berlin,Paris,Madrid,3\n"Solve: x² = 16",2,4,8,16,2';
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'quiz_template.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Question Management
+        function loadQuestionsForManagement() {
+            const courseId = document.getElementById('manageCourseSelect').value;
+            const list = document.getElementById('manageQuestionList');
+            const stats = document.getElementById('manageStats');
+            const count = document.getElementById('manageCount');
+            const clearBtn = document.getElementById('clearCourseBtn');
+            
+            if (!courseId) {
+                list.innerHTML = `
+                    <div class="empty-state" style="padding: 20px;">
+                        <div style="font-size: 32px; margin-bottom: 8px;">📋</div>
+                        <div style="font-size: 14px;">Select a course to view its questions</div>
+                    </div>
+                `;
+                stats.style.display = 'none';
+                clearBtn.style.display = 'none';
+                return;
+            }
+            
+            const course = getCourse(courseId);
+            if (!course) return;
+            
+            count.textContent = `${course.questions.length} questions`;
+            stats.style.display = 'flex';
+            clearBtn.style.display = 'block';
+            
+            if (course.questions.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state" style="padding: 20px;">
+                        <div style="font-size: 32px; margin-bottom: 8px;">📝</div>
+                        <div style="font-size: 14px;">No questions in this course yet</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = course.questions.map((q, idx) => `
+                <div class="question-item">
+                    <div class="q-text"><strong>${idx + 1}.</strong> ${q.question}</div>
+                    <button class="delete-q" onclick="deleteQuestion('${courseId}', ${idx})">×</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteQuestion(courseId, questionIndex) {
+            const course = getCourse(courseId);
+            if (!course) return;
+            course.questions.splice(questionIndex, 1);
+            saveData();
+            loadQuestionsForManagement();
+            showToast('Question deleted');
+        }
+
+        function clearCourseQuestions() {
+            const courseId = document.getElementById('manageCourseSelect').value;
+            if (!courseId) return;
+            
+            const course = getCourse(courseId);
+            if (!course) return;
+            
+            if (!confirm(`Clear all ${course.questions.length} questions from ${course.code}?`)) return;
+            
+            course.questions = [];
+            saveData();
+            loadQuestionsForManagement();
+            showToast(`Cleared all questions from ${course.code}`);
+        }
+
+        function clearAllData() {
+            if (!confirm('⚠️ Are you sure? This will delete ALL courses and questions!')) return;
+            courses = JSON.parse(JSON.stringify(defaultCourses));
+            saveData();
+            showToast('All data reset to defaults');
+            loadQuestionsForManagement();
+        }
+
+        // APK / Install
+        function downloadAPK() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 10000;
+                display: flex; align-items: center; justify-content: center; padding: 20px;
+            `;
+            modal.innerHTML = `
+                <div style="background: white; border-radius: 20px; padding: 24px; max-width: 400px; width: 100%;">
+                    <h2 style="margin-bottom: 16px;">📱 Install App</h2>
+                    <p style="color: #666; margin-bottom: 20px; line-height: 1.5;">
+                        <strong>Option 1 (Recommended):</strong><br>
+                        Chrome Menu → "Add to Home Screen"<br><br>
+                        <strong>Option 2:</strong><br>
+                        Use <a href="https://www.pwabuilder.com/" target="_blank" style="color: #4f46e5;">PWABuilder</a> to generate APK from this URL.
+                    </p>
+                    <button onclick="this.closest('.fixed').remove()" style="width: 100%; padding: 14px; background: #4f46e5; color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer;">
+                        Got it!
+                    </button>
+                </div>
+            `;
+            modal.className = 'fixed';
+            document.body.appendChild(modal);
+        }
+
+        // Utilities
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', e => {
+                    e.waitUntil(
+                        caches.open('quiz-app-v1').then(cache => {
+                            return cache.addAll(['/']);
+                        })
+                    );
+                });
+                self.addEventListener('fetch', e => {
+                    e.respondWith(
+                        caches.match(e.request).then(response => {
+                            return response || fetch(e.request);
+                        })
+                    );
+                });
+            `;
+            const blob = new Blob([swCode], {type: 'application/javascript'});
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(err => console.log('SW failed'));
+        }
+
+        // Prevent zoom
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) e.preventDefault();
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
